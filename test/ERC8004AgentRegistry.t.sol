@@ -11,7 +11,7 @@ contract ERC8004AgentRegistryTest is Test {
     address internal oracle;
     address internal agentDev = address(0x400);
 
-    bytes32 internal testAgentId = keccak256("COHEZION_RESEARCH_AGENT_01");
+    bytes32 internal testAgentId = keccak256("RESEARCH_AGENT_01");
 
     function setUp() public {
         oracle = vm.addr(oraclePrivateKey);
@@ -20,7 +20,7 @@ contract ERC8004AgentRegistryTest is Test {
         vm.prank(agentDev);
         registry.registerAgent(
             testAgentId,
-            "https://agent.cohezion.ai/v1",
+            "https://agent.example.com/v1",
             "ipfs://QmAgentCardMetadata123"
         );
     }
@@ -44,7 +44,7 @@ contract ERC8004AgentRegistryTest is Test {
     function test_RegisterAgent() public {
         ERC8004AgentRegistry.Agent memory agent = registry.getAgent(testAgentId);
         assertEq(agent.owner, agentDev);
-        assertEq(agent.endpoint, "https://agent.cohezion.ai/v1");
+        assertEq(agent.endpoint, "https://agent.example.com/v1");
         assertEq(agent.metadataUri, "ipfs://QmAgentCardMetadata123");
         assertEq(agent.totalEvaluations, 0);
         assertEq(agent.reputationEmaBps, 0);
@@ -116,14 +116,14 @@ contract ERC8004AgentRegistryTest is Test {
         (bool verified, bytes32 aid, string memory ep,, uint256 ema,) = registry.verifyPayee(agentDev);
         assertTrue(verified);
         assertEq(aid, testAgentId);
-        assertEq(ep, "https://agent.cohezion.ai/v1");
+        assertEq(ep, "https://agent.example.com/v1");
         assertEq(ema, 0);
 
         (bool unknownVerified,,,,,) = registry.verifyPayee(address(0x999));
         assertFalse(unknownVerified);
 
         vm.prank(agentDev);
-        registry.updateAgent(testAgentId, "https://agent.cohezion.ai/v1", "ipfs://QmAgentCardMetadata123", false);
+        registry.updateAgent(testAgentId, "https://agent.example.com/v1", "ipfs://QmAgentCardMetadata123", false);
 
         (bool inactiveVerified,,,,,) = registry.verifyPayee(agentDev);
         assertFalse(inactiveVerified);

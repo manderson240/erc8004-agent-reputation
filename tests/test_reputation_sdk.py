@@ -22,7 +22,7 @@ def test_erc8004_ema_and_passport() -> None:
     agent = AgentProfile(
         agent_id="0x" + "aa" * 32,
         owner_address="0x0000000000000000000000000000000000000400",
-        endpoint="https://agent.cohezion.ai",
+        endpoint="https://agent.example.com",
         metadata_uri="ipfs://QmMetadata123",
         total_evaluations=2,
         reputation_ema_bps=8800,
@@ -46,7 +46,7 @@ def test_erc8004_ema_boundary_clamping() -> None:
 
 def test_erc8004_solidity_keccak_digest_parity() -> None:
     client = ERC8004ReputationClient(registry_address=TEST_REGISTRY, chain_id=31337)
-    agent_id = "0x" + Web3.keccak(text="COHEZION_RESEARCH_AGENT_01").hex()
+    agent_id = "0x" + Web3.keccak(text="RESEARCH_AGENT_01").hex()
     rubric = "0x" + Web3.keccak(text="SWE_BENCH_VERIFIED").hex()
 
     expected = "0x" + Web3.solidity_keccak(
@@ -62,7 +62,7 @@ def test_erc8004_solidity_keccak_digest_parity() -> None:
 def test_erc8004_oracle_ecdsa_sign_and_recover() -> None:
     client = ERC8004ReputationClient(registry_address=TEST_REGISTRY, chain_id=31337)
     sig = client.sign_evaluation(
-        agent_id="COHEZION_RESEARCH_AGENT_01",
+        agent_id="RESEARCH_AGENT_01",
         score=9250,
         rubric_hash="SWE_BENCH_VERIFIED",
         nonce=0,
