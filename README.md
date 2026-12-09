@@ -4,18 +4,23 @@ An on-chain agent identity, Confirmation of Payee lookup, and reputation registr
 
 An agent owner registers an agent ID with an endpoint and a metadata URI. A designated evaluation oracle (`evalOracle`) signs QAG quality scores for that agent, and the contract folds each signed score into an exponential moving average (EMA) stored on-chain (`ALPHA_BPS = 2000`, 20% weight per update). The signed message binds `(agentId, nonce, qagScore, rubricHash, block.chainid, address(this))`, blocking cross-chain and duplicate-nonce replay. Callers or payment escrows can call `verifyPayee(address)` for pre-flight Confirmation of Payee verification before transferring funds.
 
+![Architecture](https://raw.githubusercontent.com/manderson240/erc8004-agent-reputation/main/docs/architecture_diagram.png)
+
+Demo video: [erc8004_reputation_demo.mp4](https://raw.githubusercontent.com/manderson240/erc8004-agent-reputation/main/docs/erc8004_reputation_demo.mp4)
+
 ---
 
 ## Quickstart
 
 ```bash
-git clone https://github.com/manderson240/erc8004-agent-reputation.git
+git clone --recursive https://github.com/manderson240/erc8004-agent-reputation.git
 cd erc8004-agent-reputation
 
 # Compile with Shanghai EVM and verify zero Cancun opcodes
 forge build --force && python3 scripts/check_shanghai.py
 
-# Solidity tests (needs Foundry)
+# Solidity tests (needs Foundry, forge-std is a git submodule at lib/forge-std)
+# If you cloned without --recursive: git submodule update --init
 forge test -vv
 
 # Python tests (Solidity keccak digest parity + ECDSA signing/recovery + EMA)
@@ -23,7 +28,9 @@ uv sync --all-extras
 uv run pytest -q
 ```
 
-### Verified test results from my run
+## Tests
+
+I ran these on 2026-12-08.
 
 ```text
 $ forge build --force && python3 scripts/check_shanghai.py
@@ -31,7 +38,7 @@ OK: 2 bytecode blobs verified Shanghai-safe.
 
 $ forge test -vv
 Ran 9 tests for test/ERC8004AgentRegistry.t.sol:ERC8004AgentRegistryTest
-[PASS] testFuzz_EvaluationEMA(uint256,uint256) (runs: 256, μ: 219250, ~: 219677)
+[PASS] testFuzz_EvaluationEMA(uint256,uint256) (runs: 256, μ: 219137, ~: 219665)
 [PASS] test_AdminAndOracleRotation() (gas: 112436)
 [PASS] test_RecordMultipleEvaluationsEMA() (gas: 217593)
 [PASS] test_RecordSingleEvaluation() (gas: 160953)
@@ -40,11 +47,11 @@ Ran 9 tests for test/ERC8004AgentRegistry.t.sol:ERC8004AgentRegistryTest
 [PASS] test_RevertOnUnregisteredAgent() (gas: 37800)
 [PASS] test_RevertOnWrongChainIdSignature() (gas: 70474)
 [PASS] test_VerifyPayeeActiveInactiveAndUnknown() (gas: 105545)
-Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 17.10ms (23.05ms CPU time)
+Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 22.48ms (30.32ms CPU time)
 
 $ uv run pytest -q
 ....                                                                     [100%]
-4 passed in 0.45s
+4 passed in 0.47s
 ```
 
 ---
@@ -106,7 +113,7 @@ forge script script/DeployERC8004.s.sol:DeployERC8004 --rpc-url "$AEVUM_RPC_URL"
 QDay's starter kit notes that QDay's internal ERC-8004 registry is still in internal testing and not open for Aevum Builder Challenge #1, so this contract provides a self-deployable ERC-8004 registry and `verifyPayee(address)` endpoint on Aevum Testnet (`44005`, explorer https://explorer-test.qday.info). All Foundry checks (`9/9` pass) and Shanghai bytecode checks (`2` blobs verified) pass, and `ERC8004AgentRegistry` is now **deployed live on QDay Aevum Chain `44005`**:
 
 - **Live `ERC8004AgentRegistry` (Chain 44005)**: [`0x4595b33f41723c6f70F60adf05A69c8D2AB978e2`](https://explorer-test.qday.info/address/0x4595b33f41723c6f70F60adf05A69c8D2AB978e2)
-- **Exact Deployed Source Commit** (because Aevum Blockscout source verification is temporarily offline): [`src/ERC8004AgentRegistry.sol` @ `96c4d50`](https://github.com/manderson240/erc8004-agent-reputation/blob/96c4d509163d937db0c152e24e6d56a04b41a268/src/ERC8004AgentRegistry.sol)
+- **Exact Deployed Source Commit** (because Aevum Blockscout source verification is temporarily offline): [`src/ERC8004AgentRegistry.sol` @ `b6cf1a2`](https://github.com/manderson240/erc8004-agent-reputation/blob/b6cf1a28173d55d6282b1cb227b3c40f934e6650/src/ERC8004AgentRegistry.sol)
 - **Deployer & `evalOracle`**: `0x030e513B96A0B419942f4D6ECB250f172344585e`
 - **Deployment CREATE Tx**: [`0xfbf843e0c4b3cb807872fabca096f8883bd3413d81dc193675af703163f2670d`](https://explorer-test.qday.info/tx/0xfbf843e0c4b3cb807872fabca096f8883bd3413d81dc193675af703163f2670d)
 - **Live Agent Registration**: Registered payee `agentId` `0x2c7fb9c0b01fe7e7c8a2bba8097381ca1ffb43a320301373c1633b9792c65fda` ([`0x0de99e26e50d436f849b026b6ba5555b9a2a7b0ab46cded74f986c5efeec2c1d`](https://explorer-test.qday.info/tx/0x0de99e26e50d436f849b026b6ba5555b9a2a7b0ab46cded74f986c5efeec2c1d), block `4118216`)
@@ -117,10 +124,18 @@ QDay's starter kit notes that QDay's internal ERC-8004 registry is still in inte
 
 ## Hackathon deliverables
 
-- Demo video (`170.52s`, under 3 minutes, 2560x1440 QHD): [erc8004_reputation_demo.mp4](https://raw.githubusercontent.com/manderson240/erc8004-agent-reputation/main/docs/erc8004_reputation_demo.mp4) ([`docs/erc8004_reputation_demo.mp4`](docs/erc8004_reputation_demo.mp4), generated with `python3 scripts/generate_pitch_video.py`, `ffprobe` duration `170.522031s`, size `16225773` bytes)
+- Demo video (`170.52s`, under 3 minutes, 2560x1440 QHD): [erc8004_reputation_demo.mp4](https://raw.githubusercontent.com/manderson240/erc8004-agent-reputation/main/docs/erc8004_reputation_demo.mp4) ([`docs/erc8004_reputation_demo.mp4`](docs/erc8004_reputation_demo.mp4), `ffprobe` duration `170.522031s`, size `16225773` bytes)
 - Third-party notices: [`NOTICE.md`](NOTICE.md)
 
-## Future Roadmap
+## Limits
+
+- One `evalOracle` key signs every score. If it leaks or lies, scores are wrong until the admin calls `setEvalOracle`.
+- The admin can rotate the oracle and can update any agent record (`updateAgent`).
+- Scores are capped at `10000` basis points and the average is integer math, so it rounds down.
+- Aevum's explorer source verification was offline, so the deployed source is pinned by commit instead.
+- Tests run on a local EVM. Nothing in them calls the live chain.
+
+## Future roadmap
 
 - Add multi-oracle quorum aggregation across specialized evaluation signers while preserving single-slot EMA storage cost.
 - Migrate or bridge registered agent identities and EMA scores once QDay opens its official ERC-8004 registry from internal testing, and prepare Q1 2027 QDay mainnet support.
